@@ -299,7 +299,7 @@ WindUI.Themes = require("./themes/Init")(WindUI, Creator)
 
 Creator.Themes = WindUI.Themes
 
-WindUI:SetTheme("Dark")
+WindUI:SetTheme("Santi")
 WindUI:SetLanguage(Creator.Language)
 
 function WindUI:CreateWindow(Config)
@@ -327,7 +327,7 @@ function WindUI:CreateWindow(Config)
 
 	local CanLoadWindow = true
 
-	local Theme = WindUI.Themes[Config.Theme or "Dark"]
+	local Theme = WindUI.Themes[Config.Theme or "Santi"]
 
 	--WindUI.Theme = Theme
 	Creator.SetTheme(Theme)

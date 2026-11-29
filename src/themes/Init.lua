@@ -1,5 +1,43 @@
 return function(WindUI, Creator)
 	return {
+		-- Тема по умолчанию: палитра santiauth.com (см. DESIGN_SPEC.md)
+		Santi = {
+			Name = "Santi",
+
+			Accent = Color3.fromHex("#18181c"),
+			Dialog = Color3.fromHex("#18181c"),
+			Outline = Color3.fromHex("#ffffff"),
+			Text = Color3.fromHex("#f5f6f7"),
+			Placeholder = Color3.fromHex("#8b8f97"),
+			PlaceholderText = Color3.fromHex("#8b8f97"),
+			Background = Color3.fromHex("#0f1012"),
+			Button = Color3.fromHex("#3360ff"),
+			Icon = Color3.fromHex("#a3a7ae"),
+			Primary = Color3.fromHex("#3360ff"),
+			Toggle = Color3.fromHex("#3360ff"),
+			Checkbox = Color3.fromHex("#3360ff"),
+			Slider = Color3.fromHex("#5ec8ff"),
+			SliderIcon = Color3.fromHex("#8b8f97"),
+			ProgressBar = Color3.fromHex("#5ec8ff"),
+
+			WindowShadow = Color3.fromHex("#000000"),
+
+			-- в варианте B контент лежит прямо на окне, без отдельной панели
+			PanelBackground = Color3.fromHex("#ffffff"),
+			PanelBackgroundTransparency = 1,
+
+			ElementBackground = Color3.fromHex("#111113"),
+			ElementBackgroundTransparency = 0,
+
+			LabelBackground = Color3.fromHex("#18181c"),
+			LabelBackgroundTransparency = 0,
+
+			DropdownBackground = Color3.fromHex("#18181c"),
+			Tooltip = Color3.fromHex("#18181c"),
+			TooltipText = Color3.fromHex("#f5f6f7"),
+			Notification = Color3.fromHex("#18181c"),
+		},
+
 		Dark = {
 			Name = "Dark",
 

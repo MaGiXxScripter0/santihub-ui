@@ -22,7 +22,7 @@ local WindUI
 
 local Creator
 Creator = {
-	Font = "rbxassetid://12187365364",
+	Font = "rbxasset://fonts/families/BuilderSans.json", -- Builder Sans: ближе всего к Geist с сайта
 	Localization = nil,
 	CanDraggable = true,
 	Theme = nil,
