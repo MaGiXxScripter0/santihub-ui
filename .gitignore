@@ -29,3 +29,5 @@ build/.init.lua
 *.njsproj
 *.sln
 *.sw?
+# наборы иконок лежат в папках dist/, которые корневой .gitignore исключает
+!src/Icons/*/dist/
