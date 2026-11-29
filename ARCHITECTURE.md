@@ -350,7 +350,7 @@ Window.UIElements.Main  (Frame, AnchorPoint .5/.5, UIScale = WindUI.UIScaleObj)
 
 - **Инструменты:** `aftman install` → rojo 7.3.0, darklua 0.17.1, lune 0.7.6; Node для `build.sh` (чтение `package.json`).
 - **Команды:** `npm run build` (прод, `src/Init.lua` → `dist/main.lua`), `npm run dev` (dev-бандл из `main.lua` или `$INPUT_FILE`), `npm run live-build` (http-сервер :8642 + watch).
-- **Иконки:** папки `src/Icons` в `ui-lib/` пока нет: в оригинале это git-сабмодуль, в santihub его положим обычными файлами. Без него `require("../Icons/Main-v2")` в `Creator.lua` не соберётся. Источник: `https://github.com/Footagesus/Icons`.
+- **Иконки:** `src/Icons` — копия `https://github.com/Footagesus/Icons` (коммит `46d30c1`, MIT): `Main-v2.lua` и наборы `*/dist/Icons.lua`. В оригинале это git-сабмодуль, здесь — обычные файлы (см. `src/Icons/SOURCE.md`).
 - **Studio:** `default.project.json` монтирует `src/` в `ReplicatedStorage.WindUI`, `src/server` в `ServerScriptService`, `main.client.lua` как клиентский скрипт.
 - `build/package.lua` генерируется — не редактировать руками.
 
