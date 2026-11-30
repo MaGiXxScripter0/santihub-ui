@@ -1,0 +1,94 @@
+# Сборка SantiUI: проверка на каждый пуш и PR, публикация сборок для loader.lua.
+#   пуш в main → ветка dist (канал dev):     raw.githubusercontent.com/<repo>/dist/<файл>
+#   тег v*     → GitHub Release (stable):    github.com/<repo>/releases/latest/download/<файл>
+# Тег должен совпадать с SantiUI.Version в santi/Init.lua; тег с дефисом (v0.2.0-beta) — пре-релиз.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  DARKLUA_VERSION: "0.18.0"
+  LUAU_VERSION: "0.748"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Установить darklua и luau
+        run: |
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          curl -fsSL -o "$RUNNER_TEMP/darklua.zip" "https://github.com/seaofvoices/darklua/releases/download/v${DARKLUA_VERSION}/darklua-linux-x86_64.zip"
+          curl -fsSL -o "$RUNNER_TEMP/luau.zip" "https://github.com/luau-lang/luau/releases/download/${LUAU_VERSION}/luau-ubuntu.zip"
+          unzip -oq "$RUNNER_TEMP/darklua.zip" -d "$bin"
+          unzip -oq "$RUNNER_TEMP/luau.zip" -d "$bin"
+          chmod +x "$bin"/*
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Собрать
+        run: bash build/release.sh
+        env:
+          CHANNEL: ${{ startsWith(github.ref, 'refs/tags/v') && 'stable' || 'dev' }}
+
+      - name: Тег совпадает с SantiUI.Version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(node -p "require('./dist/version.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::тег $GITHUB_REF_NAME, а в santi/Init.lua SantiUI.Version = \"$version\""
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: santiui-${{ github.sha }}
+          path: dist/
+          retention-days: 14
+
+      - name: Опубликовать в ветку dist (канал dev)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          cat > dist/README.md <<EOF
+          # SantiUI — сборка из main
+
+          Ветку перезаписывает CI (\`.github/workflows/build.yml\`) на каждый пуш в main — руками не править.
+          Исходники: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/tree/${GITHUB_SHA}
+          Подключение — через \`loader.lua\`, см. README в ветке main.
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          version=$(node -p "require('./dist/version.json').version")
+          # отдельный индекс: дерево коммита — только содержимое dist/, без истории
+          export GIT_INDEX_FILE="$RUNNER_TEMP/dist.index"
+          (cd dist && git --git-dir="$GITHUB_WORKSPACE/.git" --work-tree=. add -A -f)
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -m "build: ${GITHUB_SHA::7} (SantiUI $version)")
+          unset GIT_INDEX_FILE
+          git push -f origin "${commit}:refs/heads/dist"
+
+      - name: Опубликовать релиз (канал stable)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=(dist/santi.lua dist/santi.min.lua dist/santi-demo.lua dist/windui.lua dist/loader.lua dist/version.json)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            flags=()
+            [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "SantiUI $GITHUB_REF_NAME" --generate-notes --verify-tag "${flags[@]}"
+          fi

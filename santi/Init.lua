@@ -2,7 +2,7 @@
 -- Публичный API повторяет WindUI там, где им пользуется хаб: CreateWindow → Tab → Section →
 -- Toggle/Slider/Dropdown/Input/Button/Paragraph/…, Notify, Popup, SetTheme.
 --
---   local UI = loadstring(game:HttpGet(".../santi.lua"))()
+--   local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/MaGiXxScripter0/santihub-ui/main/loader.lua"))()
 --   local window = UI:CreateWindow({ Title = "SantiHub", Author = "Silent Killer", Layout = "Sidebar" })
 --   local farm = window:Tab({ Title = "Farm", Icon = "zap" })
 --   farm:Section({ Title = "Auto farm" }):Toggle({ Title = "Enabled", Callback = print })

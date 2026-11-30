@@ -4,9 +4,18 @@
 (холст «SantiHub — оболочка хаба»). Публичный API повторяет WindUI там, где им пользуется хаб,
 поэтому `lib/WindUI.luau` переключается на неё малой правкой.
 
+## Подключение
+
+Через лоадер — см. [README репозитория](../README.md#подключение):
+
+```lua
+local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/MaGiXxScripter0/santihub-ui/main/loader.lua"))()
+```
+
 ## Сборка
 
 ```bash
+bash build/release.sh        # всё, что публикует CI (santi, min, demo, windui, loader, version.json)
 bash build/santi.sh          # dist/santi.lua       — библиотека (return UI)
 bash build/santi.sh demo     # dist/santi-demo.lua  — демо со всеми элементами
 bash build/santi.sh release  # dist/santi.min.lua   — без комментариев и типов
