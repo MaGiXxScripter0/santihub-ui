@@ -60,7 +60,8 @@ Tokens.Alpha = {
 
 -- размеры
 Tokens.Size = {
-	Row = 40, -- минимальная высота строки элемента
+	Row = 40, -- минимальная высота строки элемента (вместе с отступами)
+	RowPad = 9, -- отступ строки сверху и снизу
 	Field = 32,
 	Control = 28, -- dropdown, поле слайдера
 	Button = 34,
@@ -78,14 +79,30 @@ Tokens.Size = {
 	SidebarWidth = 212,
 	CardPadding = 14,
 	Gap = 12,
+	ResizeEdge = 12, -- толщина зоны захвата края окна
+	ResizeCorner = 18, -- зона захвата угла
 }
 
--- движение: короткое и спокойное, без пружин
+-- движение: короткое и спокойное; лёгкий «отскок» (Back) — только у появления и нажатий
 Tokens.Motion = {
 	Hover = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 	Switch = TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 	Open = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 	Theme = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	-- окно: появление, скрытие, разворот на весь экран
+	WindowIn = TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0),
+	WindowFade = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	WindowOut = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+	Maximize = TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	-- вкладки: бегунок и смена страницы
+	Slide = TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	-- секции: сворачивание
+	Collapse = TweenInfo.new(0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	-- нажатие: быстро вниз, мягко с отскоком обратно
+	Press = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Release = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	-- выпадающие меню
+	Pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 }
 
 -- 9-slice тень (размытый прямоугольник); подкрашенная — мягкое свечение

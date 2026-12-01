@@ -87,6 +87,13 @@ function Buttons.Pill(config: ButtonConfig, props: { [string]: any }?): TextButt
 	button.MouseLeave:Connect(function()
 		Create.Tween(button, { BackgroundTransparency = baseAlpha }, Tokens.Motion.Hover)
 	end)
+	-- нажатие: заметнее темнеет и мягко возвращается
+	button.MouseButton1Down:Connect(function()
+		Create.Tween(button, { BackgroundTransparency = math.min(baseAlpha + 0.2, 0.99) }, Tokens.Motion.Press)
+	end)
+	button.MouseButton1Up:Connect(function()
+		Create.Tween(button, { BackgroundTransparency = math.min(baseAlpha + 0.08, 0.99) }, Tokens.Motion.Switch)
+	end)
 	if config.Callback then
 		button.Activated:Connect(function()
 			task.spawn(config.Callback :: () -> ())
@@ -126,6 +133,8 @@ function Buttons.Icon(icon: any, size: number?, props: { [string]: any }?): Text
 		Theme.Rebind(image, "ImageColor3", "Icon", Tokens.Motion.Hover)
 		Create.Tween(button, { BackgroundTransparency = base.BackgroundTransparency }, Tokens.Motion.Hover)
 	end)
+	-- сжимается иконка, а не кнопка: размер кнопки в раскладке шапки не прыгает
+	Create.Press(button, 0.18, image)
 	return button
 end
 

@@ -68,6 +68,10 @@ local window = UI:CreateWindow({
 	User = { Name = "Player", Status = "Premium", Detail = "30d left" }, -- Sidebar
 	Mascot = "rbxassetid://…",        -- Sidebar: маскот фоном справа снизу
 	KeySystem = { Validate = function(key) return true end, GetKey = "https://…" },
+	Resizable = true,                 -- тянуть за правый/нижний край и угол (по умолчанию true)
+	MinSize = Vector2.new(480, 340),  -- по умолчанию у вида: Compact 480×340, Sidebar 600×380
+	Maximizable = true,               -- кнопка «на весь экран» и двойной клик по шапке
+	Maximized = false,                -- открыть сразу развёрнутым
 })
 
 local farm = window:Section({ Title = "Main" }):Tab({ Title = "Farm", Icon = "zap", Desc = "…" })
@@ -87,7 +91,20 @@ window:Dialog({ Title = "…", Content = "…", Buttons = { { Title = "OK", Vari
 window:SetStatus("Connected")      -- Compact: строка состояния
 window:SetUser({ Name = "…" })     -- Sidebar: плашка пользователя
 window:Close() / :Open() / :Toggle() / :Destroy();  window.Closed, window.Destroyed
+window:SetMaximized(true) / :ToggleMaximize();  window.Maximized, window.MaximizeChanged:Connect(fn)
+window:SetSize(UDim2.fromOffset(700, 480));  window.Resized:Connect(function(size: Vector2) end)
 ```
+
+Окно и движение:
+
+- эффекты (блик, свечение) — векторные `UIGradient` со скруглением окна; `CanvasGroup` только у маскота
+  и на время появления/скрытия окна (иначе текст и иконки рендерятся в текстуру и «мылятся»);
+- появление — проявление + всплытие + масштаб с лёгким отскоком, скрытие — обратное;
+- разворот на весь экран — плавный, скругления уходят в 0, тень гаснет; следит за размером экрана;
+- ресайз: карточки сами перестраиваются в 1 или 2 колонки по ширине;
+- бегунок вкладок (Compact) переезжает под активную вкладку, страница въезжает со стороны вкладки;
+- секции сворачиваются по высоте, переключатель «вздувается», галочка выпрыгивает, меню всплывает,
+  кнопки отвечают на нажатие. Тайминги — `core/Tokens.lua`, `Tokens.Motion`.
 
 Общее у всех элементов: `:SetTitle`, `:SetDesc`, `:Lock(reason)`, `:Unlock()`, `:SetVisible`, `:Destroy()`,
 `Tooltip = "…"` в конфиге. Как в WindUI, `Dropdown` вызывает колбэк при создании (`FireOnCreate = false` — нет).

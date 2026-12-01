@@ -25,6 +25,9 @@ function Tab:init(window: any, config: { [string]: any })
 	self._blocks = 0
 	self._implicit = nil
 	self._grid = nil
+	self._grids = {} :: { Frame }
+	-- все карточки по порядку: при смене числа колонок раскладываем заново
+	self._placed = {} :: { { root: GuiObject, side: string? } }
 	self.Columns = window:_columns()
 
 	self:_buildPage()
@@ -120,6 +123,33 @@ end
 
 -- Поставить карточку на страницу: в колонку сетки или на всю ширину.
 function Tab:_place(root: GuiObject, side: string?)
+	table.insert(self._placed, { root = root, side = side })
+	self:_put(root, side)
+end
+
+-- Окно стало шире/уже: разложить карточки в новое число колонок, сохранив прокрутку.
+function Tab:_relayout(columns: number)
+	if columns == self.Columns then
+		return
+	end
+	self.Columns = columns
+	local scroll = self.Page.CanvasPosition
+	for _, entry in self._placed do
+		entry.root.Parent = nil
+	end
+	for _, grid in self._grids do
+		grid:Destroy()
+	end
+	table.clear(self._grids)
+	self._grid = nil
+	self._blocks = 0
+	for _, entry in self._placed do
+		self:_put(entry.root, entry.side)
+	end
+	self.Page.CanvasPosition = scroll
+end
+
+function Tab:_put(root: GuiObject, side: string?)
 	self.Empty.Visible = false
 	self._blocks += 1
 	if self.Columns < 2 or side == "Wide" then
@@ -152,6 +182,7 @@ function Tab:_place(root: GuiObject, side: string?)
 		end
 		grid = { frame = frame, left = column(1), right = column(2), counts = { 0, 0 } }
 		self._grid = grid
+		table.insert(self._grids, frame)
 	end
 	local useRight = if side == "Right" then true elseif side == "Left" then false else grid.counts[2] < grid.counts[1]
 	local index = if useRight then 2 else 1
@@ -186,6 +217,12 @@ function Tab:_removeSection(section: any)
 	local index = table.find(self.Sections, section)
 	if index then
 		table.remove(self.Sections, index)
+	end
+	for position, entry in self._placed do
+		if entry.root == section.Root then
+			table.remove(self._placed, position)
+			break
+		end
 	end
 	if self._implicit == section then
 		self._implicit = nil

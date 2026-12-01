@@ -78,6 +78,9 @@ function Element:BuildRow(options: RowOptions)
 		Create.Stroke("Accent", 1),
 	})
 
+	-- Высота строки: отступы RowPad сверху/снизу + текст не ниже (Row - 2·RowPad).
+	-- Минимум — на блоке текста, не на Content: UISizeConstraint у Content с AutomaticSize
+	-- применялся к содержимому без отступов, и строка выходила 62 px вместо 40.
 	local content = Create.Frame({
 		Name = "Content",
 		Size = UDim2.new(1, 0, 0, 0),
@@ -85,8 +88,7 @@ function Element:BuildRow(options: RowOptions)
 		ZIndex = 1,
 		Parent = root,
 	}, {
-		Create.Padding(11, 0, 11, 0),
-		Create.New("UISizeConstraint", { MinSize = Vector2.new(0, Tokens.Size.Row) }),
+		Create.Padding(Tokens.Size.RowPad, 0, Tokens.Size.RowPad, 0),
 	})
 	self.Content = content
 
@@ -136,8 +138,9 @@ function Element:BuildRow(options: RowOptions)
 		LayoutOrder = 1,
 		Parent = line,
 	}, {
-		Create.List(Enum.FillDirection.Vertical, 2),
+		Create.List(Enum.FillDirection.Vertical, 2, { VerticalAlignment = Enum.VerticalAlignment.Center }),
 		Create.New("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill }),
+		Create.New("UISizeConstraint", { MinSize = Vector2.new(0, Tokens.Size.Row - Tokens.Size.RowPad * 2) }),
 	})
 	self.TitleLabel = Create.Text({
 		Name = "Title",
@@ -201,6 +204,16 @@ function Element:BuildRow(options: RowOptions)
 		end))
 		self:Give(hit.MouseLeave:Connect(function()
 			Create.Tween(self.HighlightFrame, { BackgroundTransparency = 1 }, Tokens.Motion.Hover)
+		end))
+		-- нажатие: строка коротко «вдавливается» подсветкой
+		self:Give(hit.MouseButton1Down:Connect(function()
+			if not self.Locked then
+				Theme.Rebind(self.HighlightFrame, "BackgroundColor3", "Outline")
+				Create.Tween(self.HighlightFrame, { BackgroundTransparency = 0.92 }, Tokens.Motion.Press)
+			end
+		end))
+		self:Give(hit.MouseButton1Up:Connect(function()
+			Create.Tween(self.HighlightFrame, { BackgroundTransparency = 0.96 }, Tokens.Motion.Switch)
 		end))
 	end
 

@@ -3,9 +3,11 @@
 --   DragHandle     — за что таскать окно;
 --   CreateTabButton(tab) → объект кнопки (SetActive, SetTitle, SetLocked, Destroy);
 --   AddGroup(title) → { Order } для группы вкладок (Window:Section);
---   SetStatus, SetUser, SetTitle, SetAuthor — данные в шапке/подвале.
+--   SetStatus, SetUser, SetTitle, SetAuthor — данные в шапке/подвале;
+--   SetMaximized — иконка кнопки разворота.
 local Class = require("../../core/Class")
 local Component = require("../../core/Component")
+local Buttons = require("../../core/Buttons")
 local Create = require("../../core/Create")
 local Icons = require("../../core/Icons")
 local Tokens = require("../../core/Tokens")
@@ -47,6 +49,41 @@ function Layout:SetUser(_user: { [string]: any }?) end
 function Layout:SetTitle(_title: string) end
 function Layout:SetAuthor(_author: string?) end
 function Layout:OnTabSelected(_tab: any) end
+
+-- Кнопка-иконка в шапке. Нажатие отмечается в окне, чтобы клик по кнопке
+-- не засчитался как двойной клик по шапке (разворот).
+function Layout:HeaderButton(icon: string, size: number?, props: { [string]: any }?, callback: () -> ()): TextButton
+	local window = self.Window
+	local button = Buttons.Icon(icon, size, props)
+	button.MouseButton1Down:Connect(function()
+		window:_markButton()
+	end)
+	button.Activated:Connect(callback)
+	return button
+end
+
+-- Кнопка «на весь экран» (если окно это разрешает); иконку меняет SetMaximized.
+function Layout:MaximizeButton(size: number?, props: { [string]: any }?): TextButton?
+	local window = self.Window
+	if window.Config.Maximizable == false then
+		return nil
+	end
+	local button = self:HeaderButton("maximize-2", size, props, function()
+		window:ToggleMaximize()
+	end)
+	self.Maximize = button
+	return button
+end
+
+function Layout:SetMaximized(maximized: boolean)
+	local icon = self.Maximize and self.Maximize:FindFirstChild("Icon") :: ImageLabel?
+	if icon then
+		icon.Image = Icons.Get(if maximized then "minimize-2" else "maximize-2") or ""
+		-- короткий «поворот» иконки при смене состояния
+		icon.Rotation = if maximized then -90 else 90
+		Create.Tween(icon, { Rotation = 0 }, Tokens.Motion.Slide)
+	end
+end
 
 -- Логотип: иконка из конфига окна (lucide или rbxassetid), по умолчанию щит.
 function Layout:Logo(size: number, props: { [string]: any }?): ImageLabel

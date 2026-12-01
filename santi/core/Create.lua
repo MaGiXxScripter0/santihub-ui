@@ -166,6 +166,55 @@ function Create.Tween(instance: Instance, goal: Props, info: TweenInfo?): Tween
 	return tween
 end
 
+-- Отклик на нажатие: кнопка чуть сжимается и с лёгким отскоком возвращается.
+-- target — что сжимать (по умолчанию сама кнопка); UIScale создаётся один раз.
+function Create.Press(button: GuiButton, amount: number?, target: GuiObject?): UIScale
+	local holder = target or button
+	local scale = holder:FindFirstChild("PressScale") :: UIScale?
+	if not scale then
+		scale = Create.New("UIScale", { Name = "PressScale", Parent = holder })
+	end
+	local pressed = 1 - (amount or 0.05)
+	local function up()
+		Create.Tween(scale :: UIScale, { Scale = 1 }, Tokens.Motion.Release)
+	end
+	button.MouseButton1Down:Connect(function()
+		Create.Tween(scale :: UIScale, { Scale = pressed }, Tokens.Motion.Press)
+	end)
+	button.MouseButton1Up:Connect(up)
+	button.MouseLeave:Connect(up)
+	return scale :: UIScale
+end
+
+-- Мягкое свечение градиентом (векторное, без растровой картинки — не «мылится» и не пикселит).
+-- Прямоугольник со скруглением, прозрачность меняется по вертикали: transparency — у края from.
+function Create.GradientGlow(props: Props, transparency: number, fromBottom: boolean?): Frame
+	local base: Props = {
+		Name = "Glow",
+		BorderSizePixel = 0,
+		BackgroundTransparency = 0,
+		ZIndex = 0,
+		Theme = { BackgroundColor3 = "Accent" },
+	}
+	for key, value in props do
+		base[key] = value
+	end
+	local frame = Create.New("Frame", base)
+	-- плавный спад: почти незаметно у середины, ярче у края
+	local keys = {
+		NumberSequenceKeypoint.new(0, transparency),
+		NumberSequenceKeypoint.new(0.35, transparency + (1 - transparency) * 0.55),
+		NumberSequenceKeypoint.new(0.7, transparency + (1 - transparency) * 0.9),
+		NumberSequenceKeypoint.new(1, 1),
+	}
+	Create.New("UIGradient", {
+		Rotation = if fromBottom then 270 else 90,
+		Transparency = NumberSequence.new(keys),
+		Parent = frame,
+	})
+	return frame
+end
+
 -- Ширина текста в пикселях (для пилюль и полей).
 function Create.TextWidth(text: string, size: number, weight: Enum.FontWeight?): number
 	local params = Instance.new("GetTextBoundsParams")

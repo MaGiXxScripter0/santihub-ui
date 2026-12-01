@@ -14,6 +14,7 @@ Sidebar.Name = "Sidebar"
 Sidebar.NavWidth = Tokens.Size.SidebarWidth
 Sidebar.Radius = 16
 Sidebar.DefaultSize = Vector2.new(820, 548)
+Sidebar.MinSize = Vector2.new(600, 380) -- меньше — не влезают поиск в шапке и одна колонка карточек
 Sidebar.ShowPageHeader = true
 Sidebar.PagePadding = { 20, 22, 20, 22 }
 
@@ -126,7 +127,7 @@ function Sidebar:_buildAside(root: Frame)
 		Theme = { BackgroundColor3 = "Sidebar" },
 		Parent = root,
 	}, {
-		Create.Corner(Sidebar.Radius),
+		window:Corner(),
 	})
 	-- правая часть сайдбара без скругления + граница с контентом
 	Create.New("Frame", {
@@ -319,14 +320,25 @@ function Sidebar:_buildMain(root: Frame)
 		Parent = root,
 	})
 
-	-- маскот и свечение за ним — в CanvasGroup окна (обрезка по углам)
+	-- маскот и свечение за ним — в своём CanvasGroup (обрезка по скруглённому углу).
+	-- Это только фоновая картинка: остальное окно в CanvasGroup не лежит и остаётся чётким.
 	if config.Mascot then
+		local clip = Create.New("CanvasGroup", {
+			Name = "MascotClip",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 0,
+			Parent = window.Effects,
+		}, {
+			window:Corner(),
+		})
 		Create.Glow({
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, 90, 1, 110),
 			Size = UDim2.fromOffset(520, 480),
 			ImageTransparency = 0.84,
-			Parent = window.Effects,
+			Parent = clip,
 		})
 		local mascot = Create.New("ImageLabel", {
 			Name = "Mascot",
@@ -338,7 +350,7 @@ function Sidebar:_buildMain(root: Frame)
 			Size = UDim2.fromScale(1, 0.7),
 			ScaleType = Enum.ScaleType.Fit,
 			ImageTransparency = config.MascotTransparency or 0.68,
-			Parent = window.Effects,
+			Parent = clip,
 		}, {
 			Create.New("UIAspectRatioConstraint", {
 				AspectRatio = config.MascotAspect or (307 / 460),
@@ -436,6 +448,9 @@ function Sidebar:_buildMain(root: Frame)
 				Create.New("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill }),
 			}),
 		})
+		search.MouseButton1Down:Connect(function()
+			window:_markButton()
+		end)
 		search.Activated:Connect(function()
 			window:OpenSearch()
 		end)
@@ -445,7 +460,7 @@ function Sidebar:_buildMain(root: Frame)
 		Name = "Buttons",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 0),
-		Size = UDim2.new(0, 70, 1, 0),
+		Size = UDim2.new(0, 104, 1, 0),
 		Parent = header,
 	}, {
 		Create.List(Enum.FillDirection.Horizontal, 4, {
@@ -453,18 +468,20 @@ function Sidebar:_buildMain(root: Frame)
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 		}),
 	})
-	local minimize = Buttons.Icon("minus", 30, { LayoutOrder = 1, BackgroundTransparency = 1, Parent = buttons })
-	minimize:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, Tokens.Radius.Field)
-	minimize:FindFirstChildOfClass("UIStroke").Enabled = false
-	minimize.Activated:Connect(function()
+	-- плоские кнопки: без фона и обводки, скругление как у полей
+	local function flat(button: TextButton?)
+		if button then
+			button:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, Tokens.Radius.Field)
+			button:FindFirstChildOfClass("UIStroke").Enabled = false
+		end
+	end
+	flat(self:HeaderButton("minus", 30, { LayoutOrder = 1, BackgroundTransparency = 1, Parent = buttons }, function()
 		window:Close()
-	end)
-	local close = Buttons.Icon("x", 30, { LayoutOrder = 2, BackgroundTransparency = 1, Parent = buttons })
-	close:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, Tokens.Radius.Field)
-	close:FindFirstChildOfClass("UIStroke").Enabled = false
-	close.Activated:Connect(function()
+	end))
+	flat(self:MaximizeButton(30, { LayoutOrder = 2, BackgroundTransparency = 1, Parent = buttons }))
+	flat(self:HeaderButton("x", 30, { LayoutOrder = 3, BackgroundTransparency = 1, Parent = buttons }, function()
 		window:RequestClose()
-	end)
+	end))
 
 	self.Pages = Create.Frame({
 		Name = "Pages",

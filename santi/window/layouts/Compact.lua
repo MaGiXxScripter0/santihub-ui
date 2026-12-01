@@ -2,7 +2,6 @@
 -- белый блик сверху и синее свечение снизу.
 local Class = require("../../core/Class")
 local Layout = require("./Layout")
-local Buttons = require("../../core/Buttons")
 local Create = require("../../core/Create")
 local Icons = require("../../core/Icons")
 local Services = require("../../core/Services")
@@ -13,17 +12,20 @@ local Compact = Class.extend(Layout, "Compact")
 Compact.Name = "Compact"
 Compact.Radius = Tokens.Radius.Window
 Compact.DefaultSize = Vector2.new(760, 520)
+Compact.MinSize = Vector2.new(480, 340) -- шапка с названием и кнопками + одна колонка карточек
 Compact.PagePadding = { 14, 18, 18, 18 }
 
 local HEADER = 50
 local TABBAR = 44
 local STATUS = Tokens.Size.StatusBar
 
--- Кнопка вкладки: пилюля с иконкой; активная — светлая.
+-- Кнопка вкладки: пилюля с иконкой. Светлый фон активной — общий бегунок (Indicator),
+-- он переезжает между вкладками; у самой кнопки — только лёгкая подсветка при наведении.
 local TabButton = Class.extend(nil, "CompactTabButton")
 
 function TabButton:init(layout: any, tab: any)
 	self.Tab = tab
+	self.Layout = layout
 	local order = if tab.Group then tab.Group.Order + layout:_nextInGroup(tab.Group) else layout:_nextInGroup(nil)
 	local button = Create.New("TextButton", {
 		Name = tab.Title,
@@ -60,21 +62,26 @@ function TabButton:init(layout: any, tab: any)
 	self.HoverIn = button.MouseEnter:Connect(function()
 		if not tab.Selected then
 			Theme.Rebind(self.Label, "TextColor3", "Text", Tokens.Motion.Hover)
+			Create.Tween(button, { BackgroundTransparency = 0.94 }, Tokens.Motion.Hover)
 		end
 	end)
 	self.HoverOut = button.MouseLeave:Connect(function()
 		if not tab.Selected then
 			Theme.Rebind(self.Label, "TextColor3", "Icon", Tokens.Motion.Hover)
 		end
+		Create.Tween(button, { BackgroundTransparency = 1 }, Tokens.Motion.Hover)
 	end)
 end
 
 function TabButton:SetActive(active: boolean)
 	local info = Tokens.Motion.Switch
-	Create.Tween(self.Button, { BackgroundTransparency = if active then 0 else 1 }, info)
+	Create.Tween(self.Button, { BackgroundTransparency = 1 }, info)
 	Theme.Rebind(self.Label, "TextColor3", if active then "TabActiveText" else "Icon", info)
 	if self.Icon then
 		Theme.Rebind(self.Icon, "ImageColor3", if active then "TabActiveText" else "Icon", info)
+	end
+	if active then
+		self.Layout:_moveIndicator(self.Button, true)
 	end
 end
 
@@ -104,7 +111,7 @@ function Compact:Build(root: Frame)
 	local window = self.Window
 	local config = window.Config
 
-	-- эффекты лежат в CanvasGroup окна: он обрезает их по скруглённым углам
+	-- эффекты — векторные градиенты со скруглением окна: чёткие на любом экране
 	local effects = window.Effects
 	-- белый блик сверху
 	Create.New("Frame", {
@@ -114,16 +121,17 @@ function Compact:Build(root: Frame)
 		Theme = { BackgroundColor3 = "Outline" },
 		Parent = effects,
 	}, {
+		window:Corner(),
 		Create.Gradient({ Rotation = 90, Transparency = NumberSequence.new(Tokens.Alpha.Shine, 1) }),
 	})
 	-- синее свечение снизу на всю ширину
-	Create.Glow({
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, 150),
-		Size = UDim2.new(1.3, 0, 0, 340),
-		ImageTransparency = 0.78,
+	local glow = Create.GradientGlow({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 260),
 		Parent = effects,
-	})
+	}, 0.8, true)
+	window:Corner().Parent = glow
 
 	-- шапка
 	local header = Create.Frame({
@@ -177,21 +185,21 @@ function Compact:Build(root: Frame)
 		Create.New("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill }),
 	})
 	if config.Search ~= false then
-		local search = Buttons.Icon("search", nil, { LayoutOrder = 5, Parent = header })
-		search.Activated:Connect(function()
+		self:HeaderButton("search", nil, { LayoutOrder = 5, Parent = header }, function()
 			window:OpenSearch()
 		end)
 	end
-	local minimize = Buttons.Icon("minus", nil, { LayoutOrder = 6, Parent = header })
-	minimize.Activated:Connect(function()
+	self:HeaderButton("minus", nil, { LayoutOrder = 6, Parent = header }, function()
 		window:Close()
 	end)
-	local close = Buttons.Icon("x", nil, { LayoutOrder = 7, Parent = header })
-	close.Activated:Connect(function()
+	self:MaximizeButton(nil, { LayoutOrder = 7, Parent = header })
+	self:HeaderButton("x", nil, { LayoutOrder = 8, Parent = header }, function()
 		window:RequestClose()
 	end)
 
-	-- панель вкладок-пилюль (прокрутка по горизонтали, если не помещаются)
+	-- панель вкладок-пилюль (прокрутка по горизонтали, если не помещаются).
+	-- Слои снизу вверх: Track (фон панели) → Indicator (бегунок) → Pills (кнопки).
+	-- Бегунок не может лежать в Pills: там UIListLayout, он бы встал в ряд с кнопками.
 	local bar = Create.New("ScrollingFrame", {
 		Name = "TabBar",
 		BackgroundTransparency = 1,
@@ -205,20 +213,48 @@ function Compact:Build(root: Frame)
 		ZIndex = 2,
 		Parent = root,
 	})
-	local pills = Create.New("Frame", {
-		Name = "Pills",
-		Size = UDim2.fromOffset(0, Tokens.Size.Tab + 8),
-		AutomaticSize = Enum.AutomaticSize.X,
+	local height = Tokens.Size.Tab + 8
+	local track = Create.New("Frame", {
+		Name = "Track",
+		Size = UDim2.fromOffset(0, height),
 		BackgroundTransparency = Tokens.Alpha.Field,
+		ZIndex = 1,
 		Theme = { BackgroundColor3 = "Outline" },
 		Parent = bar,
 	}, {
 		Create.Corner(Tokens.Radius.Pill),
 		Create.Stroke("Outline", 0.92),
+	})
+	self.Indicator = Create.New("Frame", {
+		Name = "Indicator",
+		Size = UDim2.fromOffset(0, Tokens.Size.Tab),
+		Position = UDim2.fromOffset(3, 4),
+		Visible = false,
+		ZIndex = 2,
+		Theme = { BackgroundColor3 = "TabActive" },
+		Parent = bar,
+	}, {
+		Create.Corner(Tokens.Radius.Pill),
+	})
+	local pills = Create.Frame({
+		Name = "Pills",
+		Size = UDim2.fromOffset(0, height),
+		AutomaticSize = Enum.AutomaticSize.X,
+		ZIndex = 3,
+		Parent = bar,
+	}, {
 		Create.Padding(3),
 		Create.List(Enum.FillDirection.Horizontal, 2, { VerticalAlignment = Enum.VerticalAlignment.Center }),
 	})
 	self.TabList = pills
+	-- фон повторяет ширину ряда кнопок; бегунок — положение активной
+	self:Give(pills:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local ratio = pills.AbsoluteSize.Y / height
+		if ratio > 0 then
+			track.Size = UDim2.fromOffset(math.floor(pills.AbsoluteSize.X / ratio + 0.5), height)
+		end
+		self:_moveIndicator(self.ActiveButton, false)
+	end))
 
 	-- страницы
 	local hasStatus = config.StatusBar ~= false
@@ -306,6 +342,36 @@ end
 
 function Compact:CreateTabButton(tab: any): any
 	return TabButton.new(self, tab)
+end
+
+-- Перевести бегунок под кнопку активной вкладки. Координаты считаем от ряда кнопок и делим
+-- на его текущий масштаб (во время анимации окна он не равен window.Scale).
+function Compact:_moveIndicator(button: GuiObject?, animate: boolean)
+	self.ActiveButton = button
+	local indicator = self.Indicator
+	if not button or not button.Parent then
+		indicator.Visible = false
+		return
+	end
+	local pills = self.TabList
+	local ratio = pills.AbsoluteSize.Y / (Tokens.Size.Tab + 8)
+	if ratio <= 0 or button.AbsoluteSize.X <= 0 then
+		-- ещё не разложено: поставим, когда поменяется размер ряда
+		return
+	end
+	local offset = (button.AbsolutePosition - pills.AbsolutePosition) / ratio
+	local width = button.AbsoluteSize.X / ratio
+	local goal = {
+		Position = UDim2.fromOffset(math.floor(offset.X + 0.5), math.floor(offset.Y + 0.5)),
+		Size = UDim2.fromOffset(math.floor(width + 0.5), Tokens.Size.Tab),
+	}
+	if animate and indicator.Visible then
+		Create.Tween(indicator, goal, Tokens.Motion.Slide)
+	else
+		indicator.Position = goal.Position
+		indicator.Size = goal.Size
+		indicator.Visible = true
+	end
 end
 
 -- Группа вкладок: тонкая вертикальная черта между группами пилюль.

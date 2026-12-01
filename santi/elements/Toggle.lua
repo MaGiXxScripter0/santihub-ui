@@ -77,6 +77,12 @@ function Toggle:_render(animate: boolean)
 		Create.Tween(self.Control, { BackgroundTransparency = if on then 0 else 1 }, info)
 		Create.Tween(self.Stroke, { Transparency = if on then 1 else 0.78 }, info)
 		Create.Tween(self.Check, { ImageTransparency = if on then 0 else 1 }, info)
+		-- галочка «выпрыгивает» с лёгким отскоком
+		if animate and on then
+			local pop = self.Check:FindFirstChild("Pop") or Create.New("UIScale", { Name = "Pop", Parent = self.Check })
+			pop.Scale = 0.5
+			Create.Tween(pop, { Scale = 1 }, Tokens.Motion.Release)
+		end
 	else
 		if on then
 			Theme.Rebind(self.Control, "BackgroundColor3", "Accent", info)
@@ -85,7 +91,15 @@ function Toggle:_render(animate: boolean)
 		end
 		Create.Tween(self.Control, { BackgroundTransparency = if on then 0 else Tokens.Alpha.TrackOff }, info)
 		local x = if on then Tokens.Size.Toggle.X - Tokens.Size.Knob - 2 else 2
-		Create.Tween(self.Knob, { Position = UDim2.new(0, x, 0.5, 0) }, info)
+		Create.Tween(self.Knob, { Position = UDim2.new(0, x, 0.5, 0) }, if animate then Tokens.Motion.Slide else info)
+		-- ручка на ходу чуть «вздувается» и возвращается с отскоком
+		if animate then
+			local pulse = self.Knob:FindFirstChild("Pulse") or Create.New("UIScale", { Name = "Pulse", Parent = self.Knob })
+			local grow = Create.Tween(pulse, { Scale = 1.14 }, Tokens.Motion.Press)
+			grow.Completed:Once(function()
+				Create.Tween(pulse, { Scale = 1 }, Tokens.Motion.Release)
+			end)
+		end
 	end
 end
 

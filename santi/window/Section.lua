@@ -5,6 +5,7 @@ local Class = require("../core/Class")
 local Container = require("./Container")
 local Create = require("../core/Create")
 local Icons = require("../core/Icons")
+local Services = require("../core/Services")
 local Tokens = require("../core/Tokens")
 
 local Section = Class.extend(Container, "Section")
@@ -54,21 +55,31 @@ function Section:_build()
 end
 
 function Section:_buildHeader(root: Frame)
+	-- Header без раскладки: в нём строка Row (текст, счётчик, шеврон) и хитбокс на всю площадь.
+	-- Хитбокс нельзя класть в Row: UIListLayout учтёт его ширину (100%) и тексту с Fill
+	-- останется 0 — заголовок переносится по букве и раздувает карточку.
 	local header = Create.Frame({
 		Name = "Header",
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = 1,
 		Parent = root,
+	})
+	local row = Create.Frame({
+		Name = "Row",
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Parent = header,
 	}, {
 		Create.Padding(12, 0, if self.Box then 8 else 6, 0),
 		Create.List(Enum.FillDirection.Horizontal, 8, { VerticalAlignment = Enum.VerticalAlignment.Center }),
 	})
 	local text = Create.Frame({
+		Name = "Text",
 		Size = UDim2.fromScale(0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = 1,
-		Parent = header,
+		Parent = row,
 	}, {
 		Create.List(Enum.FillDirection.Vertical, 3),
 		Create.New("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill }),
@@ -104,12 +115,12 @@ function Section:_buildHeader(root: Frame)
 			Visible = false,
 			LayoutOrder = 2,
 			Theme = { TextColor3 = "TextMuted" },
-			Parent = header,
+			Parent = row,
 		})
 		self.Chevron = Icons.Image("chevron-down", 16, "TextMuted", {
 			LayoutOrder = 3,
 			Rotation = if self.Opened then 180 else 0,
-			Parent = header,
+			Parent = row,
 		})
 		local hit = Create.Hitbox({ Name = "Hit", Parent = header })
 		self:Give(hit.Activated:Connect(function()
@@ -159,18 +170,70 @@ function Section:ToggleOpened()
 end
 
 function Section:_setOpened(opened: boolean)
-	if not self.Collapsible then
+	if not self.Collapsible or opened == self.Opened then
 		return
 	end
 	self.Opened = opened
-	self.Body.Visible = opened
 	if self.CountLabel then
 		self.CountLabel.Visible = not opened
 	end
 	if self.Chevron then
 		Create.Tween(self.Chevron, { Rotation = if opened then 180 else 0 }, Tokens.Motion.Switch)
 	end
+	self:_animateBody(opened)
 	self:_changed()
+end
+
+-- Плавно раскрыть/свернуть тело: на время анимации высота фиксированная и всё лишнее
+-- обрезается, потом снова AutomaticSize (строки могут меняться по высоте).
+function Section:_animateBody(opened: boolean)
+	local body = self.Body
+	local list = body:FindFirstChildOfClass("UIListLayout")
+	self._collapseId = (self._collapseId or 0) + 1
+	local id = self._collapseId
+
+	local function finish()
+		body.ClipsDescendants = false
+		body.AutomaticSize = Enum.AutomaticSize.Y
+		body.Size = UDim2.new(1, 0, 0, 0)
+		body.Visible = opened
+		self:_changed()
+	end
+
+	-- текущий масштаб окна (во время его собственной анимации отличается от window.Scale)
+	local scaler = self.Window and self.Window.Scaler
+	local scale = math.max(if scaler then scaler.Scale else 1, 0.01)
+	local function contentHeight(): number
+		return if list then list.AbsoluteContentSize.Y / scale else 0
+	end
+
+	if not list or not body:IsDescendantOf(game) then
+		finish()
+		return
+	end
+	local from = if body.Visible then body.AbsoluteSize.Y / scale else 0
+	body.Visible = true
+	body.ClipsDescendants = true
+	body.AutomaticSize = Enum.AutomaticSize.None
+	body.Size = UDim2.new(1, 0, 0, from)
+
+	task.spawn(function()
+		local target = if opened then contentHeight() else 0
+		if opened and target <= 0 then
+			-- раскладка ещё не посчитана (тело было скрыто) — ждём кадр
+			Services.RunService.Heartbeat:Wait()
+			target = contentHeight()
+		end
+		if self._collapseId ~= id or self.Destroyed then
+			return
+		end
+		local tween = Create.Tween(body, { Size = UDim2.new(1, 0, 0, target) }, Tokens.Motion.Collapse)
+		tween.Completed:Once(function()
+			if self._collapseId == id and not self.Destroyed then
+				finish()
+			end
+		end)
+	end)
 end
 
 function Section:SetTitle(title: string)

@@ -99,6 +99,7 @@ function Menu:init(window: any, anchor: GuiObject, options: MenuOptions)
 
 	self:_refresh()
 	self:_position(anchor)
+	self:_animateIn()
 	self:Give(window.Destroying:Connect(function()
 		self:Destroy()
 	end))
@@ -369,6 +370,17 @@ function Menu:_position(anchor: GuiObject)
 		y = math.max(position.Y - height - 6, 8)
 	end
 	holder.Position = UDim2.fromOffset(x, y)
+	self._openedUp = y < position.Y
+end
+
+-- Появление: меню выезжает на 8 px от якоря и чуть «распрямляется» по масштабу.
+function Menu:_animateIn()
+	local holder = self.Root :: Frame
+	local final = holder.Position
+	local scale = Create.New("UIScale", { Scale = 0.94, Parent = holder })
+	holder.Position = final + UDim2.fromOffset(0, if self._openedUp then 8 else -8)
+	Create.Tween(scale, { Scale = 1 }, Tokens.Motion.Pop)
+	Create.Tween(holder, { Position = final }, Tokens.Motion.Slide)
 end
 
 function Menu:Destroy()
