@@ -1,0 +1,30 @@
+{
+	"name": "SantiUI",
+	"version": "0.2.0",
+	"windui": "1.6.66",
+	"channel": "dev",
+	"commit": "72a806f2d604b785ac5f987d16b715b1a4c06b19",
+	"date": "2026-12-01T15:39:55Z",
+	"files": {
+		"santi.lua": {
+			"size": 233012,
+			"sha256": "e3227c8fa749958aeea7ee2f3a6b742938cca293f618083c64f1caac24ae076d"
+		},
+		"santi.min.lua": {
+			"size": 216569,
+			"sha256": "66e68eb455fdb71f92082bf77c37e0b24a20470bdbe6271a50ebc34103af385a"
+		},
+		"santi-demo.lua": {
+			"size": 236556,
+			"sha256": "4978d28a61a62641c248cc52f30ab90ece58e44fd3abf0986ff3cdd04abc6ee8"
+		},
+		"windui.lua": {
+			"size": 1359189,
+			"sha256": "4840223fcbd1833cdf367c44ac6711c2fda1950093c36a235822e1420e497366"
+		},
+		"loader.lua": {
+			"size": 7625,
+			"sha256": "ba912b88616a257e423c75584c932667f5b5a682b00f03eb4ef547947f61b2a5"
+		}
+	}
+}
