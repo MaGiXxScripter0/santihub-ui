@@ -1,5 +1,5 @@
 -- Иконки: набор lucide встроен в сборку (без загрузки по сети при старте).
--- Принимает имя lucide ("search"), "lucide:search", rbxassetid://… или число.
+-- Принимает имя lucide ("search"), "lucide:search", rbxassetid://…, rbxthumb://… или число.
 local Create = require("./Create")
 local Lucide = require("../icons/Lucide")
 
@@ -17,7 +17,8 @@ function Icons.Get(icon: any): string?
 	if typeof(icon) ~= "string" then
 		return nil
 	end
-	if string.find(icon, "^rbxasset") or string.find(icon, "^http") then
+	-- rbxthumb:// — миниатюры Roblox, например аватарка пользователя в User.Avatar
+	if string.find(icon, "^rbxasset") or string.find(icon, "^rbxthumb:") or string.find(icon, "^http") then
 		return icon
 	end
 	local name = string.gsub(icon, "^lucide:", "")

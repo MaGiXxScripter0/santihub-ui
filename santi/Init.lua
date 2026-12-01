@@ -15,7 +15,7 @@ local Popup = require("./overlays/Popup")
 local KeySystem = require("./overlays/KeySystem")
 
 local SantiUI = {}
-SantiUI.Version = "0.2.0"
+SantiUI.Version = "0.2.1"
 SantiUI.Windows = {} :: { any }
 
 -- для расширения: свои элементы, темы, иконки
